@@ -24,7 +24,7 @@ function categorize(
   }
 
   // Check if source folders are valid.
-  if (!src || categories.length < 1) {
+  if (!src || src.length < 1) {
     throw new Error('Source is not defined. The script will be terminated.');
   }
 

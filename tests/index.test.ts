@@ -91,5 +91,6 @@ describe('public functions', () => {
   it('should reject missing categories and sources', () => {
     expect(() => sc.categorize([], [SOURCE_ID])).toThrow('Categories');
     expect(() => sc.categorize([{}], undefined)).toThrow('Source');
+    expect(() => sc.categorize([{}], [])).toThrow('Source');
   });
 });
