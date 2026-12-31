@@ -2,6 +2,9 @@ import {Helpers} from './helpers';
 
 /* eslint-disable no-unused-vars */
 export namespace Query {
+  const SURROUNDING_PUNCTUATION =
+    /^[.,;:!?()[\]{}<>"'`“”„‘’‚«»…|/\\*_–—-]+|[.,;:!?()[\]{}<>"'`“”„‘’‚«»…|/\\*_–—-]+$/g;
+
   export interface Condition {
     type: 'and' | 'or';
     values: (RegExp | string)[];
@@ -87,6 +90,29 @@ export namespace Query {
       .filter((w) => (typeof w === 'string' ? w.length > 0 : true));
 
   /**
+   * Splits words at line breaks and other whitespace. Words with punctuation
+   * around them are added a second time without it.
+   *
+   * @example ```ts
+   * splitWords(["acme\\ninvoice:"]) => ["acme", "invoice:", "invoice"]
+   * ```
+   *
+   * @param {string[]} words Array of words to split.
+   * @return {string[]} Array of single words.
+   */
+  export const splitWords = (words: string[]): string[] => {
+    const result: string[] = [];
+    for (const word of words) {
+      for (const part of word.split(/\s+/)) {
+        const bare = part.replace(SURROUNDING_PUNCTUATION, '');
+        if (part) result.push(part);
+        if (bare && bare !== part) result.push(bare);
+      }
+    }
+    return result;
+  };
+
+  /**
    * Checks if array of words applies to a condition.
    *
    * @author Michael Beutler
@@ -96,7 +122,8 @@ export namespace Query {
    */
   export const applies = (words: string[], condition: Condition): boolean => {
     // Clean words and condition values.
-    const cleanedWords = cleanWords(words);
+    const cleanedWords = cleanWords(words) as string[];
+    const singleWords = splitWords(cleanedWords);
     const cleanedValues = cleanWords(condition.values);
 
     switch (condition.type) {
@@ -104,7 +131,7 @@ export namespace Query {
         // Iterates over all values and checks if all of them matches.
         for (const value of cleanedValues) {
           if (Helpers.isString(value)) {
-            if (!cleanedWords.includes(value)) {
+            if (!singleWords.includes(value as string)) {
               return false;
             }
           } else {
@@ -119,7 +146,7 @@ export namespace Query {
         // Iterates over all values and checks if any of them matches.
         for (const value of cleanedValues) {
           if (Helpers.isString(value)) {
-            if (cleanedWords.includes(value)) {
+            if (singleWords.includes(value as string)) {
               return true;
             }
           } else {
