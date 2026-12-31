@@ -162,10 +162,16 @@ sc.categorize(categories: Query.Category[], src: string[], options?: Options): v
 #### Options
 
 - `language`: Language of your documents as a [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) code. It helps Google to recognize the text. The default is `en`.
+- `rememberUnmatched`: Store that remembers files without a matching category. These files are skipped until the file, your conditions or the language change. Without this option, they are scanned again on every run.
 
 ```ts
-sc.categorize(categories, ['folder ID'], {language: 'de'});
+sc.categorize(categories, ['folder ID'], {
+  language: 'de',
+  rememberUnmatched: PropertiesService.getScriptProperties(),
+});
 ```
+
+The store only contains file IDs, folder IDs, dates and a hash of your conditions. Use one configuration per source folder, because a second one with other conditions replaces the remembered files.
 
 ### Helper Methods
 
