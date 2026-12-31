@@ -182,7 +182,7 @@ Extracts a date from a file name if it contains a date in `YYYY-MM-DD` format.
 
 The repository uses Typescript and transpires and pushes the code to the corresponding Google App Script.
 
-Clone the repository and install the dependencies with `yarn install`.
+Clone the repository and install the dependencies with `yarn install`. Node.js 22 or newer is required.
 Keep in mind that by default, every function is hidden by using the namespace technique described by clasp docs. To export a function to the users, simply define a wrapper function inside the `index.ts` file (See existing for guidance).
 
 ### Code Quality
@@ -230,6 +230,8 @@ fix: correct sanitization of file names
 docs: update README with new helper methods
 test: increase coverage for helpers module
 ```
+
+The format is checked locally by the `commit-msg` hook. CI checks every commit in a pull request and the pull request title, because the title becomes the commit subject on a squash merge.
 
 ### Running Tests
 
