@@ -113,6 +113,19 @@ export namespace Query {
   };
 
   /**
+   * Tests a pattern from the start of the text. Patterns with the `g` or `y`
+   * flag would otherwise continue after their last match.
+   *
+   * @param {RegExp} pattern Pattern to test.
+   * @param {string} text Text to search in.
+   * @return {boolean} True if the pattern matches, false otherwise.
+   */
+  const testPattern = (pattern: RegExp, text: string): boolean => {
+    pattern.lastIndex = 0;
+    return pattern.test(text);
+  };
+
+  /**
    * Checks if array of words applies to a condition.
    *
    * @author Michael Beutler
@@ -135,7 +148,7 @@ export namespace Query {
               return false;
             }
           } else {
-            if (!(value as RegExp).test(cleanedWords.join(' '))) {
+            if (!testPattern(value as RegExp, cleanedWords.join(' '))) {
               return false;
             }
           }
@@ -150,7 +163,7 @@ export namespace Query {
               return true;
             }
           } else {
-            if ((value as RegExp).test(cleanedWords.join(' '))) {
+            if (testPattern(value as RegExp, cleanedWords.join(' '))) {
               return true;
             }
           }

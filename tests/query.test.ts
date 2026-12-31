@@ -143,6 +143,17 @@ describe('Query', () => {
     });
   });
 
+  describe('Query.applies() with reused patterns', () => {
+    [/invoice/g, /invoice/y, /invoice/].forEach((pattern) => {
+      it(`should give the same result every time for ${pattern}`, () => {
+        for (let i = 0; i < 3; i++) {
+          expect(Query.applies(['invoice'], Query.and(pattern))).toBe(true);
+          expect(Query.applies(['invoice'], Query.or(pattern))).toBe(true);
+        }
+      });
+    });
+  });
+
   describe('Query.applies() with invalid conditions', () => {
     it('should throw for an unknown condition type', () => {
       const condition = {type: 'not', values: ['test1']} as any;
