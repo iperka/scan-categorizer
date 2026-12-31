@@ -244,6 +244,9 @@ yarn test --coverage
 
 # Run linter
 yarn lint
+
+# Check types
+yarn typecheck
 ```
 
 ## Authors 💻

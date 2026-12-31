@@ -4,13 +4,15 @@
     "outDir": "lib",
     "experimentalDecorators": true,
     "sourceMap": false,
-    "noImplicitAny": true,
+    "strict": true,
+    "moduleResolution": "node",
+    "skipLibCheck": true,
     "allowJs": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "importHelpers": true,
     "types": ["jest", "google-apps-script"]
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "tests/**/*"],
   "exclude": ["node_modules"]
 }

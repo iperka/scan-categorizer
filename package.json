@@ -28,6 +28,7 @@
     "push": "yarn build && clasp push",
     "deploy": "clasp deploy -d \"Scan categorizer\"",
     "lint": "eslint ./src/**/*.ts",
+    "typecheck": "tsc --noEmit -p .",
     "prepare": "husky"
   },
   "devDependencies": {
