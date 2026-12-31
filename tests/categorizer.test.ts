@@ -79,6 +79,22 @@ describe('ScanCategorizer.run()', () => {
       expect(drive.temporaryDocuments.size).toBe(0);
     });
 
+    ['scan.pdf', '2022-19-39.pdf', '2022-02-30.pdf'].forEach((name) => {
+      it(`should use the creation date for ${name}`, () => {
+        const drive = run(
+          [
+            {name, text: 'invoice', created: new Date(2021, 5, 1)},
+            {name: '2022-03-15.pdf', text: 'invoice'},
+          ],
+          [invoices],
+        );
+        expect(drive.actions).toContain(`move ${name} to /Invoices/2021/`);
+        expect(drive.actions).toContain(
+          'move 2022-03-15.pdf to /Invoices/2022/',
+        );
+      });
+    });
+
     it('should log the extracted text only in debug mode', () => {
       const files = [{name: '2022-03-15.pdf', text: 'invoice'}];
       expect(run(files, [invoices]).logs).not.toContain(

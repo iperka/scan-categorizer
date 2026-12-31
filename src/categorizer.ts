@@ -146,27 +146,32 @@ export namespace ScanCategorizer {
     });
   };
 
+  /**
+   * Returns the date from the file name. Falls back to the creation date when
+   * the name has no valid date or more than one date.
+   *
+   * @param {GoogleAppsScript.Drive.File} file File to get the date for.
+   * @return {Date} Date of the document.
+   */
+  const getDocumentDate = (file: GoogleAppsScript.Drive.File): Date => {
+    const name = file.getName();
+    const dates = name.match(/[1-2][0-9]{3}-[0-1][0-9]-[0-3][0-9]/g) || [];
+    const date =
+      dates.length === 1 ? Helpers.extractDateFromFileName(name) : null;
+
+    if (date) {
+      Logger.log('Date found in file name: ' + date);
+      return date;
+    }
+    return new Date(file.getDateCreated().getTime());
+  };
+
   const handleMatch = (
     file: GoogleAppsScript.Drive.File & {text: string},
     category: Query.Category,
     onlyShortcut?: boolean,
   ) => {
-    let date: Date = new Date(file.getDateCreated().getTime());
-    if (
-      file.getName().match(/[1-2][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]/g)
-        .length === 1
-    ) {
-      const d = file
-        .getName()
-        .match(/[1-2][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]/g)[0];
-      const dateArray = d.split('-');
-      ((date = new Date(
-        parseInt(dateArray[0]),
-        parseInt(dateArray[1]) - 1,
-        parseInt(dateArray[2]),
-      )),
-        Logger.log('Date found in file name: ' + date));
-    }
+    const date = getDocumentDate(file);
 
     // Check if custom name is defined.
     const name =
