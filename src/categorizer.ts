@@ -118,9 +118,13 @@ export namespace ScanCategorizer {
         // Sort the matches by priority.
         const sorted = Query.sortMatchesByPriority(matches);
 
+        // Renaming the file must not affect the categories that follow.
+        const originalName = file.getName();
+        const document = {...file, text, getName: () => originalName};
+
         // Handle first category matched.
         Logger.log('Apply category: ' + sorted[0].name);
-        handleMatch({...file, text}, sorted[0]);
+        handleMatch(document, sorted[0]);
 
         if (sorted.length > 1) {
           for (let i = 1; i < sorted.length; i++) {
@@ -137,7 +141,7 @@ export namespace ScanCategorizer {
             }
 
             Logger.log('Creating shortcuts for category: ' + category.name);
-            handleMatch({...file, text}, category, true);
+            handleMatch(document, category, true);
           }
         }
 
@@ -198,9 +202,7 @@ export namespace ScanCategorizer {
       file.moveTo(
         Helpers.getOrCreateFolder(Helpers.populate(category.path, date)),
       );
-      Logger.log(
-        `Moved ${file.getName()} to ${Helpers.populate(category.path, date)}.`,
-      );
+      Logger.log(`Moved ${name} to ${Helpers.populate(category.path, date)}.`);
     }
 
     if (category.shortcuts) {

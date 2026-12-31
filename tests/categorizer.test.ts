@@ -180,6 +180,17 @@ describe('ScanCategorizer.run()', () => {
       );
     });
 
+    it('should use the original name and date for every category', () => {
+      const drive = run(files, [
+        {...invoices, rename: 'Bill.pdf'},
+        {...taxes, allowSecondary: true},
+      ]);
+      expect(drive.actions).toContain('move Bill.pdf to /Invoices/2022/');
+      expect(drive.actions).toContain(
+        'shortcut 2022-03-15.pdf in /Taxes/2022/',
+      );
+    });
+
     it('should create the configured shortcuts', () => {
       const drive = run(files, [{...invoices, shortcuts: ['Archive/$y/$m']}]);
       expect(drive.actions).toContain(
