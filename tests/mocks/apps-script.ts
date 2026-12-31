@@ -78,7 +78,6 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
 
   Object.assign(globalThis, {
     Logger: {log: (message: string) => state.logs.push(message)},
-    GmailApp: {},
     DriveApp: {
       getRootFolder: () => getFolder('/'),
       getFolderById: (id: string) => {
