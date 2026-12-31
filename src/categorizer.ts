@@ -48,7 +48,7 @@ export namespace ScanCategorizer {
               } as any);
 
         // Check if rename is valid.
-        if (!/\.pdf$/.test(rename)) {
+        if (!Helpers.isValidPdfFileName(rename)) {
           throw new Error(
             `Category with name ${category.name} is invalid, every rename property must end with '.pdf' to be able to categorize it!`,
           );
@@ -181,7 +181,7 @@ export namespace ScanCategorizer {
           : category.rename({...file})
         : file.getName();
 
-    if (!/\.pdf$/.test(name)) {
+    if (!Helpers.isValidPdfFileName(name)) {
       throw new Error(
         "The file name must end with '.pdf' to be able to categorize it!",
       );

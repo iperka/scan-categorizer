@@ -95,6 +95,19 @@ describe('ScanCategorizer.run()', () => {
       });
     });
 
+    ['2022-03-15.PDF', '2022-03-15.Pdf'].forEach((name) => {
+      it(`should accept the extension of ${name}`, () => {
+        const drive = run([{name, text: 'invoice'}], [invoices]);
+        expect(drive.actions).toContain(`move ${name} to /Invoices/2022/`);
+      });
+    });
+
+    it('should reject file names without a PDF extension', () => {
+      expect(() =>
+        run([{name: '2022-03-15.txt', text: 'invoice'}], [invoices]),
+      ).toThrow("must end with '.pdf'");
+    });
+
     it('should log the extracted text only in debug mode', () => {
       const files = [{name: '2022-03-15.pdf', text: 'invoice'}];
       expect(run(files, [invoices]).logs).not.toContain(
