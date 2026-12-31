@@ -73,7 +73,6 @@ export namespace Helpers {
    * @param {{language: string}} options Additional options for the conversion.
    * @return {string} Text of the PDF file as string.
    */
-  /* istanbul ignore next */
   export const extractTextFromPDF = (
     pdf: GoogleAppsScript.Drive.File,
     options?: {language: string},
@@ -107,7 +106,6 @@ export namespace Helpers {
    * @param {string} path Path to the folder.
    * @return {GoogleAppsScript.Drive.Folder} Folder object.
    */
-  /* istanbul ignore next */
   export const getOrCreateFolder = (
     path: string,
   ): GoogleAppsScript.Drive.Folder => {
@@ -136,7 +134,6 @@ export namespace Helpers {
    * @param {string} path Path to the shortcut.
    * @return {string} Shortcut object id.
    */
-  /* istanbul ignore next */
   export const createShortcut = (
     targetId: string,
     name: string,
@@ -156,7 +153,6 @@ export namespace Helpers {
     return shortcut.id;
   };
 
-  /* istanbul ignore next */
   export const validateLibraries = (): void => {
     if (!Drive.Files) throw new Error('Drive library missing.');
     if (!DriveApp) throw new Error('DriveApp library missing.');

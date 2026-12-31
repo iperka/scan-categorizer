@@ -1,0 +1,208 @@
+import {ScanCategorizer} from '../src/categorizer';
+import {Helpers} from '../src/helpers';
+import {Query} from '../src/query';
+import {FakeFile, installAppsScript, SOURCE_ID} from './mocks/apps-script';
+
+const invoices: Query.Category = {
+  name: 'Invoices',
+  conditions: [Query.or('invoice')],
+  path: 'Invoices/$y',
+};
+
+const run = (files: FakeFile[], categories: Query.Category[]) => {
+  const drive = installAppsScript(files);
+  ScanCategorizer.run(categories, [SOURCE_ID]);
+  return drive;
+};
+
+describe('ScanCategorizer.run()', () => {
+  describe('files', () => {
+    it('should move a matching file and create missing folders', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'an invoice here'}],
+        [invoices],
+      );
+      expect(drive.actions).toEqual([
+        'create folder /Invoices/',
+        'create folder /Invoices/2022/',
+        'move 2022-03-15.pdf to /Invoices/2022/',
+      ]);
+    });
+
+    it('should reuse existing folders', () => {
+      const drive = run(
+        [
+          {name: '2022-03-15.pdf', text: 'invoice'},
+          {name: '2022-03-16.pdf', text: 'invoice'},
+        ],
+        [invoices],
+      );
+      expect(
+        drive.actions.filter((a) => a.startsWith('create folder')),
+      ).toHaveLength(2);
+      expect(drive.actions).toContain('move 2022-03-16.pdf to /Invoices/2022/');
+    });
+
+    it('should ignore empty parts in a path', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'invoice'}],
+        [{...invoices, path: '/Invoices//$y/'}],
+      );
+      expect(drive.actions).toContain('move 2022-03-15.pdf to /Invoices/2022/');
+    });
+
+    it('should use the creation date when the name has several dates', () => {
+      const drive = run(
+        [{name: '2022-03-15 to 2023-04-16.pdf', text: 'invoice'}],
+        [invoices],
+      );
+      expect(drive.actions).toContain('create folder /Invoices/2020/');
+    });
+
+    it('should leave files that match no category untouched', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'a letter'}],
+        [invoices],
+      );
+      expect(drive.actions).toEqual([]);
+      expect(drive.logs).toContain(
+        "The file 2022-03-15.pdf doesn't match any configured category.",
+      );
+    });
+
+    it('should delete the temporary document', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'invoice'}],
+        [invoices],
+      );
+      expect(drive.scanned).toEqual(['2022-03-15.pdf']);
+      expect(drive.temporaryDocuments.size).toBe(0);
+    });
+
+    it('should log the extracted text only in debug mode', () => {
+      const files = [{name: '2022-03-15.pdf', text: 'invoice'}];
+      expect(run(files, [invoices]).logs).not.toContain(
+        'Extracted text: invoice',
+      );
+
+      const drive = installAppsScript(files);
+      ScanCategorizer.run([invoices], [SOURCE_ID], true);
+      expect(drive.logs).toContain('Extracted text: invoice');
+    });
+  });
+
+  describe('rename', () => {
+    it('should rename with a string', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'invoice'}],
+        [{...invoices, rename: 'Invoice $y-$m-$d.pdf'}],
+      );
+      expect(drive.actions).toContain(
+        'rename 2022-03-15.pdf to Invoice 2022-03-15.pdf',
+      );
+    });
+
+    it('should rename with a function that receives the text', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'invoice'}],
+        [{...invoices, rename: (file) => `My ${file.text}.pdf`}],
+      );
+      expect(drive.actions).toContain(
+        'rename 2022-03-15.pdf to My invoice.pdf',
+      );
+    });
+
+    it('should rename with a function that reads the file', () => {
+      const drive = run(
+        [{name: '2022-03-15.pdf', text: 'invoice'}],
+        [
+          {
+            ...invoices,
+            rename: (file) =>
+              `${file.getName().replace('.pdf', '')} ${file.getId()}.pdf`,
+          },
+        ],
+      );
+      expect(drive.actions).toContain(
+        'rename 2022-03-15.pdf to 2022-03-15 file-0.pdf',
+      );
+    });
+  });
+
+  describe('several categories', () => {
+    const taxes: Query.Category = {
+      name: 'Taxes',
+      conditions: [Query.or('invoice')],
+      path: 'Taxes/$y',
+    };
+    const files = [{name: '2022-03-15.pdf', text: 'invoice'}];
+
+    it('should move the file to the category with the highest priority', () => {
+      const drive = run(files, [invoices, {...taxes, priority: 1}]);
+      expect(drive.actions).toContain('move 2022-03-15.pdf to /Taxes/2022/');
+      expect(drive.actions.join()).not.toContain('Invoices');
+    });
+
+    it('should create a shortcut for secondary categories', () => {
+      const drive = run(files, [invoices, {...taxes, allowSecondary: true}]);
+      expect(drive.actions).toContain('move 2022-03-15.pdf to /Invoices/2022/');
+      expect(drive.actions).toContain(
+        'shortcut 2022-03-15.pdf in /Taxes/2022/',
+      );
+    });
+
+    it('should create the configured shortcuts', () => {
+      const drive = run(files, [{...invoices, shortcuts: ['Archive/$y/$m']}]);
+      expect(drive.actions).toContain(
+        'shortcut 2022-03-15.pdf in /Archive/2022/03/',
+      );
+    });
+  });
+
+  describe('configuration', () => {
+    const invalid: [string, Partial<Query.Category>, string][] = [
+      ['no conditions', {conditions: []}, 'at least one condition'],
+      ['a short path', {path: 'abc'}, 'path length'],
+      ['a rename value without .pdf', {rename: 'Invoice'}, "end with '.pdf'"],
+      ['a text priority', {priority: '1' as any}, 'priority must be a number'],
+    ];
+
+    invalid.forEach(([label, change, message]) => {
+      it(`should reject ${label} before touching any file`, () => {
+        const drive = installAppsScript([
+          {name: '2022-03-15.pdf', text: 'invoice'},
+        ]);
+        expect(() =>
+          ScanCategorizer.run([{...invoices, ...change}], [SOURCE_ID]),
+        ).toThrow(message);
+        expect(drive.actions).toEqual([]);
+        expect(drive.scanned).toEqual([]);
+      });
+    });
+
+    it('should reject source folders that cannot be opened', () => {
+      installAppsScript();
+      expect(() => ScanCategorizer.run([invoices], ['unknown'])).toThrow(
+        'source folders are invalid',
+      );
+    });
+  });
+});
+
+describe('Helpers.validateLibraries()', () => {
+  ['DriveApp', 'DocumentApp', 'GmailApp'].forEach((service) => {
+    it(`should throw when ${service} is missing`, () => {
+      installAppsScript();
+      (globalThis as any)[service] = undefined;
+      expect(() => Helpers.validateLibraries()).toThrow(
+        `${service} library missing.`,
+      );
+    });
+  });
+
+  it('should throw when the Drive service is missing', () => {
+    installAppsScript();
+    (globalThis as any).Drive = {};
+    expect(() => Helpers.validateLibraries()).toThrow('Drive library missing.');
+  });
+});
