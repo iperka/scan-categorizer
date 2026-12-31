@@ -161,7 +161,16 @@ sc.categorize(categories: Query.Category[], src: string[]): void
 
 ### Helper Methods
 
-The library provides several helper methods for better configuration and file management:
+The library provides several helper methods for better configuration and file management. Call them with the library name in front, for example in a `rename` function:
+
+```ts
+{
+  name: 'Invoices',
+  conditions: [sc.or('invoice')],
+  path: 'Invoices/$y',
+  rename: (file) => sc.sanitizeFileName('Invoice ' + file.getName()),
+}
+```
 
 #### `isValidPath(path: string): boolean`
 Validates a path string for category configuration, ensuring it meets minimum requirements and doesn't contain invalid characters.
