@@ -1,0 +1,21 @@
+name: Question
+description: Ask for help with setup or configuration.
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public, so **remove private information** such as document contents, file names, folder IDs and email addresses.
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Include your category configuration if it is relevant.
+    validations:
+      required: false
