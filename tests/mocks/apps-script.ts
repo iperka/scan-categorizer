@@ -4,6 +4,8 @@
 export interface FakeFile {
   name: string;
   text: string;
+  /** Makes text extraction fail with this message. */
+  error?: string;
   created?: Date;
 }
 
@@ -69,6 +71,7 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
         getName: () => name,
         getContentType: () => 'application/pdf',
         text: file.text,
+        error: file.error,
       }),
     };
   };
@@ -88,6 +91,7 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
         insert: (resource: any, blob?: any) => {
           const id = `new-${nextId++}`;
           if (blob) {
+            if (blob.error) throw new Error(blob.error);
             state.scanned.push(resource.title);
             state.temporaryDocuments.add(id);
             texts[id] = blob.text;

@@ -88,66 +88,87 @@ export namespace ScanCategorizer {
     ];
 
     // Iterate over all files in all source folders.
+    const failures: string[] = [];
     fileIterators.forEach((fileIterator) => {
       while (fileIterator.hasNext()) {
         const file = fileIterator.next();
-        Logger.log('Processing file: ' + file.getName());
+        const name = file.getName();
+        Logger.log('Processing file: ' + name);
 
-        const text = Helpers.extractTextFromPDF(file);
-        const words = text.split(' ');
-        Logger.log('Found ' + words.length + ' words.');
-        if (debug) {
-          Logger.log('Extracted text: ' + text);
+        // One failing file must not stop the files after it.
+        try {
+          processFile(file, categories, debug);
+          Logger.log('Finished processing file: ' + name);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : error;
+          Logger.log(`Failed to process ${name}: ${message}`);
+          failures.push(`${name}: ${message}`);
         }
+      }
+    });
 
-        const matches = Query.classify(words, categories);
+    // Fail at the end so that Apps Script still reports the run as failed.
+    if (failures.length > 0) {
+      throw new Error(
+        `${failures.length} file(s) could not be processed. ${failures.join('; ')}`,
+      );
+    }
+  };
 
-        // Check if the file matches any category.
-        if (matches.length === 0) {
-          // Handle missing category
+  const processFile = (
+    file: GoogleAppsScript.Drive.File,
+    categories: Query.Category[],
+    debug: boolean,
+  ): void => {
+    const text = Helpers.extractTextFromPDF(file);
+    const words = text.split(' ');
+    Logger.log('Found ' + words.length + ' words.');
+    if (debug) {
+      Logger.log('Extracted text: ' + text);
+    }
+
+    const matches = Query.classify(words, categories);
+
+    // Check if the file matches any category.
+    if (matches.length === 0) {
+      // Handle missing category
+      Logger.log(
+        `The file ${file.getName()} doesn't match any configured category.`,
+      );
+      return;
+    }
+
+    Logger.log('Matched categories: ' + matches.map((c) => c.name).join(', '));
+
+    // Sort the matches by priority.
+    const sorted = Query.sortMatchesByPriority(matches);
+
+    // Renaming the file must not affect the categories that follow.
+    const originalName = file.getName();
+    const document = {...file, text, getName: () => originalName};
+
+    // Handle first category matched.
+    Logger.log('Apply category: ' + sorted[0].name);
+    handleMatch(document, sorted[0]);
+
+    if (sorted.length > 1) {
+      for (let i = 1; i < sorted.length; i++) {
+        const category = sorted[i];
+
+        // Check if category allows for secondary categorization.
+        if (!category.allowSecondary) {
           Logger.log(
-            `The file ${file.getName()} doesn't match any configured category.`,
+            `Category ${category.name} is not allowed to be a secondary category and will be skipped.`,
           );
+
+          // Skip
           continue;
         }
 
-        Logger.log(
-          'Matched categories: ' + matches.map((c) => c.name).join(', '),
-        );
-
-        // Sort the matches by priority.
-        const sorted = Query.sortMatchesByPriority(matches);
-
-        // Renaming the file must not affect the categories that follow.
-        const originalName = file.getName();
-        const document = {...file, text, getName: () => originalName};
-
-        // Handle first category matched.
-        Logger.log('Apply category: ' + sorted[0].name);
-        handleMatch(document, sorted[0]);
-
-        if (sorted.length > 1) {
-          for (let i = 1; i < sorted.length; i++) {
-            const category = sorted[i];
-
-            // Check if category allows for secondary categorization.
-            if (!category.allowSecondary) {
-              Logger.log(
-                `Category ${category.name} is not allowed to be a secondary category and will be skipped.`,
-              );
-
-              // Skip
-              continue;
-            }
-
-            Logger.log('Creating shortcuts for category: ' + category.name);
-            handleMatch(document, category, true);
-          }
-        }
-
-        Logger.log('Finished processing file: ' + file.getName());
+        Logger.log('Creating shortcuts for category: ' + category.name);
+        handleMatch(document, category, true);
       }
-    });
+    }
   };
 
   /**
