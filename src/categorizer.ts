@@ -35,24 +35,15 @@ export namespace ScanCategorizer {
         );
       }
 
-      // Check if rename is set.
-      if (category.rename) {
-        // Evaluate new file name.
-        const rename =
-          typeof category.rename === 'string'
-            ? category.rename
-            : category.rename({
-                getName: () => 'TEMP',
-                getId: () => 'TEMP',
-                text: 'Lorem Ipsum',
-              } as any);
-
-        // Check if rename is valid.
-        if (!Helpers.isValidPdfFileName(rename)) {
-          throw new Error(
-            `Category with name ${category.name} is invalid, every rename property must end with '.pdf' to be able to categorize it!`,
-          );
-        }
+      // Check if rename is valid. The result of a rename function depends on the
+      // file, so it is checked when the file is processed.
+      if (
+        typeof category.rename === 'string' &&
+        !Helpers.isValidPdfFileName(category.rename)
+      ) {
+        throw new Error(
+          `Category with name ${category.name} is invalid, every rename property must end with '.pdf' to be able to categorize it!`,
+        );
       }
 
       // Check if priority is set and is valid.
