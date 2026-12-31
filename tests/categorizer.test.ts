@@ -170,6 +170,40 @@ describe('ScanCategorizer.run()', () => {
         'rename 2022-03-15.pdf to 2022-03-15 file-0.pdf',
       );
     });
+
+    it('should let a rename function use the file creation date', () => {
+      const drive = run(
+        [
+          {
+            name: '2022-03-15.pdf',
+            text: 'invoice',
+            created: new Date(2021, 5, 1),
+          },
+        ],
+        [
+          {
+            ...invoices,
+            rename: (file) => `Invoice ${file.getDateCreated().getFullYear()}.pdf`,
+          },
+        ],
+      );
+      expect(drive.actions).toContain(
+        'rename 2022-03-15.pdf to Invoice 2021.pdf',
+      );
+    });
+
+    it('should reject a rename function result without a PDF extension per file', () => {
+      const drive = installAppsScript([
+        {name: '2022-03-15.pdf', text: 'invoice'},
+      ]);
+      expect(() =>
+        ScanCategorizer.run(
+          [{...invoices, rename: () => 'Invoice'}],
+          [SOURCE_ID],
+        ),
+      ).toThrow("must end with '.pdf'");
+      expect(drive.actions).toEqual([]);
+    });
   });
 
   describe('several categories', () => {
