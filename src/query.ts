@@ -184,20 +184,8 @@ export namespace Query {
    * @return {Category[]} Sorted list of categories.
    */
   export const sortMatchesByPriority = (matches: Category[]): Category[] => {
-    return matches.sort((a: Category, b: Category) => {
-      if (!a.priority) {
-        a.priority = 0;
-      }
-      if (!b.priority) {
-        b.priority = 0;
-      }
-      if (a.priority > b.priority) {
-        return -1;
-      }
-      if (a.priority < b.priority) {
-        return 1;
-      }
-      return 0;
+    return [...matches].sort((a: Category, b: Category) => {
+      return (b.priority ?? 0) - (a.priority ?? 0);
     });
   };
 }

@@ -158,25 +158,21 @@ describe('Query', () => {
               name: 'test1',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test2',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test3',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test4',
               conditions: [],
               path: '',
-              priority: 0,
             },
           ],
         },
@@ -203,19 +199,16 @@ describe('Query', () => {
               name: 'test1',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test2',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test3',
               conditions: [],
               path: '',
-              priority: 0,
             },
           ],
         },
@@ -236,19 +229,16 @@ describe('Query', () => {
               name: 'test1',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test3',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test4',
               conditions: [],
               path: '',
-              priority: 0,
             },
             {
               name: 'test2',
@@ -263,6 +253,23 @@ describe('Query', () => {
       tests.forEach((test) => {
         expect(test.v).toStrictEqual(test.e);
       });
+    });
+
+    it('should not mutate the input array or its categories', () => {
+      const catA: Query.Category = {name: 'a', conditions: [], path: ''};
+      const catB: Query.Category = {
+        name: 'b',
+        conditions: [],
+        path: '',
+        priority: 2,
+      };
+      const input = [catA, catB];
+
+      const sorted = Query.sortMatchesByPriority(input);
+
+      expect(sorted).toStrictEqual([catB, catA]);
+      expect(input).toStrictEqual([catA, catB]);
+      expect(catA).not.toHaveProperty('priority');
     });
   });
 
