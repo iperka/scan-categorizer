@@ -1,5 +1,9 @@
 module.exports = {
   extends: ['@commitlint/config-conventional'],
+  // Dependabot writes its own messages, with links that exceed the line limit.
+  ignores: [
+    (message) => message.includes('Signed-off-by: dependabot[bot]'),
+  ],
   rules: {
     'type-enum': [
       2,
