@@ -1,0 +1,60 @@
+name: Bug report
+description: Something isn't working as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Issues are public, so **remove private information** such as document contents, file names, folder IDs and email addresses.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+      placeholder: The file stayed in the source folder, but I expected it to move to …
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Include an example file name and some sample text that shows the problem.
+      placeholder: |
+        1. Add a PDF named …
+        2. Run categorize with …
+        3. See …
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Category configuration
+      description: The smallest set of categories that shows the problem.
+      render: ts
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Library version
+      description: The version selected under Libraries in the Apps Script editor, or the commit if you build it yourself.
+    validations:
+      required: true
+  - type: dropdown
+    id: trigger
+    attributes:
+      label: How do you run the script?
+      options:
+        - Manually in the editor
+        - With a trigger
+        - Both
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Execution log
+      description: Copy it from Executions in the Apps Script editor. Remove private information first.
+      render: text
+    validations:
+      required: false
