@@ -4,10 +4,10 @@ describe("Helpers", () => {
   describe("populate()", () => {
     [
       { v: Helpers.populate("Test"), e: "Test" },
-      { v: Helpers.populate("Test/$y", new Date("2022-04-01")), e: "Test/2022" },
-      { v: Helpers.populate("Test/$y/$m", new Date("2022-03-01")), e: "Test/2022/03" },
+      { v: Helpers.populate("Test/$y", new Date(2022, 3, 1)), e: "Test/2022" },
+      { v: Helpers.populate("Test/$y/$m", new Date(2022, 2, 1)), e: "Test/2022/03" },
       {
-        v: Helpers.populate("Test/$y/$m/$name", new Date("2022-03-01"), { name: "Test" }),
+        v: Helpers.populate("Test/$y/$m/$name", new Date(2022, 2, 1), { name: "Test" }),
         e: "Test/2022/03/Test",
       },
     ].forEach((test) => {
@@ -23,13 +23,13 @@ describe("Helpers", () => {
     });
 
     it("should replace last year variable $l correctly", () => {
-      const date = new Date("2022-03-01");
+      const date = new Date(2022, 2, 1);
       const result = Helpers.populate("Year/$l", date);
       expect(result).toBe("Year/2021");
     });
 
     it("should replace multiple occurrences of the same variable", () => {
-      const date = new Date("2022-03-01");
+      const date = new Date(2022, 2, 1);
       const result = Helpers.populate("$y/$y/$y", date);
       expect(result).toBe("2022/2022/2022");
     });
@@ -156,14 +156,14 @@ describe("Helpers", () => {
 
   describe("formatDate()", () => {
     it("should format date correctly", () => {
-      expect(Helpers.formatDate(new Date("2022-03-15"))).toBe("2022-03-15");
-      expect(Helpers.formatDate(new Date("2022-01-01"))).toBe("2022-01-01");
-      expect(Helpers.formatDate(new Date("2022-12-31"))).toBe("2022-12-31");
+      expect(Helpers.formatDate(new Date(2022, 2, 15))).toBe("2022-03-15");
+      expect(Helpers.formatDate(new Date(2022, 0, 1))).toBe("2022-01-01");
+      expect(Helpers.formatDate(new Date(2022, 11, 31))).toBe("2022-12-31");
     });
 
     it("should pad single digit months and days with zeros", () => {
-      expect(Helpers.formatDate(new Date("2022-03-05"))).toBe("2022-03-05");
-      expect(Helpers.formatDate(new Date("2022-01-09"))).toBe("2022-01-09");
+      expect(Helpers.formatDate(new Date(2022, 2, 5))).toBe("2022-03-05");
+      expect(Helpers.formatDate(new Date(2022, 0, 9))).toBe("2022-01-09");
     });
 
     it("should handle years with more than 4 digits correctly", () => {
