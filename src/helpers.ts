@@ -83,30 +83,31 @@ export namespace Helpers {
       mimeType: blob.getContentType(),
     };
 
-    // Enable the Advanced Drive API Service.
-    const file = Drive.Files.insert(resource, blob, {
+    // Needs the advanced Drive service, see validateLibraries().
+    const files = Drive.Files!;
+    const temporaryId = files.insert(resource, blob, {
       ocr: true,
       ocrLanguage: options && options.language ? options.language : 'en',
-    });
+    }).id!;
 
     // Extract Text from PDF file.
     let text: string;
     try {
-      text = DocumentApp.openById(file.id).getBody().getText();
+      text = DocumentApp.openById(temporaryId).getBody().getText();
     } catch (error) {
       // Delete the temporary file, but keep reporting the original error.
       try {
-        Drive.Files.remove(file.id);
+        files.remove(temporaryId);
       } catch (removeError) {
         Logger.log(
-          `Could not delete the temporary document ${file.id}: ${removeError}`,
+          `Could not delete the temporary document ${temporaryId}: ${removeError}`,
         );
       }
       throw error;
     }
 
     // Delete the temporary file.
-    Drive.Files.remove(file.id);
+    files.remove(temporaryId);
 
     return text;
   };
@@ -122,9 +123,7 @@ export namespace Helpers {
     path: string,
   ): GoogleAppsScript.Drive.Folder => {
     let folder = DriveApp.getRootFolder();
-    const names = path.split('/');
-    while (names.length) {
-      const name = names.shift();
+    for (const name of path.split('/')) {
       if (name === '') continue;
 
       const folders = folder.getFoldersByName(name);
@@ -159,10 +158,10 @@ export namespace Helpers {
 
     const folder = getOrCreateFolder(path);
     if (folder) resource.parents = [{id: folder.getId()}];
-    const shortcut = Drive.Files.insert(resource);
+    const shortcut = Drive.Files!.insert(resource);
 
     Logger.log(`Created shortcut in '${path}'.`);
-    return shortcut.id;
+    return shortcut.id!;
   };
 
   export const validateLibraries = (): void => {

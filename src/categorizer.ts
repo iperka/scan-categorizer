@@ -63,19 +63,19 @@ export namespace ScanCategorizer {
       }
     }
 
-    // Get the IDs of the source folders and iterate over them.
-    const sourceFolders: GoogleAppsScript.Drive.Folder[] = src.map((id) => {
+    // Open all source folders.
+    const sourceFolders: GoogleAppsScript.Drive.Folder[] = [];
+    for (const id of src) {
       try {
-        return DriveApp.getFolderById(id);
+        sourceFolders.push(DriveApp.getFolderById(id));
       } catch (error) {
         Logger.log(
           'An error occurred while getting the source folder: ' + error,
         );
-        return null;
       }
-    });
+    }
 
-    if (sourceFolders.includes(null)) {
+    if (sourceFolders.length !== src.length) {
       throw new Error(
         'One or more source folders are invalid or are not accessible! The script has been terminated.',
       );
