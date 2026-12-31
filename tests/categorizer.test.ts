@@ -108,6 +108,20 @@ describe('ScanCategorizer.run()', () => {
       ).toThrow("must end with '.pdf'");
     });
 
+    it('should continue after a failing file and report it at the end', () => {
+      const drive = installAppsScript([
+        {name: 'broken.pdf', text: '', error: 'Conversion failed'},
+        {name: '2022-03-15.pdf', text: 'invoice'},
+      ]);
+      expect(() => ScanCategorizer.run([invoices], [SOURCE_ID])).toThrow(
+        '1 file(s) could not be processed. broken.pdf: Conversion failed',
+      );
+      expect(drive.logs).toContain(
+        'Failed to process broken.pdf: Conversion failed',
+      );
+      expect(drive.actions).toContain('move 2022-03-15.pdf to /Invoices/2022/');
+    });
+
     it('should log the extracted text only in debug mode', () => {
       const files = [{name: '2022-03-15.pdf', text: 'invoice'}];
       expect(run(files, [invoices]).logs).not.toContain(
