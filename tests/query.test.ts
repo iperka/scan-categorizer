@@ -143,6 +143,52 @@ describe('Query', () => {
     });
   });
 
+  describe('Query.applies() with invalid conditions', () => {
+    it('should throw for an unknown condition type', () => {
+      const condition = {type: 'not', values: ['test1']} as any;
+      expect(() => Query.applies(['test1'], condition)).toThrow(
+        'Unknown condition type: not',
+      );
+    });
+  });
+
+  describe('Query.applies() with real document text', () => {
+    const matches = (text: string, value: string | RegExp) => {
+      const words = text.split(' ');
+      const and = Query.applies(words, Query.and(value));
+      expect(Query.applies(words, Query.or(value))).toBe(and);
+      return and;
+    };
+
+    [
+      'ACME\ninvoice\ntotal',
+      'ACME\r\n\tinvoice\u00a0total',
+      'your invoice: 12',
+      'the (invoice).',
+      '„Invoice“',
+    ].forEach((text) => {
+      it(`should find the keyword in ${JSON.stringify(text)}`, () => {
+        expect(matches(text, 'invoice')).toBe(true);
+      });
+    });
+
+    it('should not match parts of a word', () => {
+      expect(matches('invoices e-invoice', 'invoice')).toBe(false);
+      expect(matches('c++', 'c')).toBe(false);
+    });
+
+    it('should still match text conditions with punctuation', () => {
+      expect(matches('invoice: 12', 'invoice:')).toBe(true);
+      expect(matches('uses c++, mostly', 'c++')).toBe(true);
+    });
+
+    it('should not change the text for regular expressions', () => {
+      expect(matches('Invoice: 12', /invoice: \d+/)).toBe(true);
+      expect(matches('acme\ninvoice', /^invoice$/m)).toBe(true);
+      expect(matches('acme\ninvoice', /acme.invoice/)).toBe(false);
+    });
+  });
+
   describe('Query.sortMatchesByPriority()', () => {
     it('should return correct order for Query.sortMatchesByPriority()', () => {
       const tests: {v: Query.Category[]; e: Query.Category[]}[] = [
