@@ -7,6 +7,7 @@ export interface FakeFile {
   /** Makes text extraction fail with this message. */
   error?: string;
   created?: Date;
+  updated?: Date;
 }
 
 export interface FakeDrive {
@@ -28,6 +29,17 @@ const iterator = <T>(items: T[]) => {
   let index = 0;
   return {hasNext: () => index < items.length, next: () => items[index++]};
 };
+
+export const createStore = (values: {[key: string]: string} = {}) => ({
+  values,
+  getProperties: () => ({...values}),
+  setProperty: (key: string, value: string) => {
+    values[key] = value;
+  },
+  deleteProperty: (key: string) => {
+    delete values[key];
+  },
+});
 
 export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
   const state: FakeDrive = {
@@ -64,6 +76,7 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
       getId: () => `file-${index}`,
       getName: () => name,
       getDateCreated: () => file.created || new Date(2020, 0, 5),
+      getLastUpdated: () => file.updated || new Date(2020, 0, 6),
       setName: (value: string) => {
         if (value !== name) state.actions.push(`rename ${name} to ${value}`);
         name = value;
@@ -85,7 +98,10 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
       getRootFolder: () => getFolder('/'),
       getFolderById: (id: string) => {
         if (id !== SOURCE_ID) throw new Error('Folder not found');
-        return {getFilesByType: () => iterator(files.map(createFile))};
+        return {
+          getId: () => id,
+          getFilesByType: () => iterator(files.map(createFile)),
+        };
       },
     },
     Drive: {
@@ -107,6 +123,12 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
         },
         remove: (id: string) => state.temporaryDocuments.delete(id),
       },
+    },
+    Utilities: {
+      DigestAlgorithm: {},
+      Charset: {},
+      computeDigest: (_algorithm: any, value: string) => value,
+      base64Encode: (value: string) => value,
     },
     DocumentApp: {
       openById: (id: string) => ({

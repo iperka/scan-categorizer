@@ -1,5 +1,6 @@
 import {Helpers} from './helpers';
 import {Query} from './query';
+import {Unmatched} from './unmatched';
 
 /* eslint-disable no-unused-vars */
 export namespace ScanCategorizer {
@@ -12,6 +13,16 @@ export namespace ScanCategorizer {
      * Google to recognize the text. The default is `en`.
      */
     language?: string;
+
+    /**
+     * Store that remembers files without a matching category, for example
+     * `PropertiesService.getScriptProperties()`. These files are skipped until
+     * the file, the conditions or the language change.
+     *
+     * The script that uses the library has to pass its own store. A store that
+     * the library opens would be shared by everyone who uses the library.
+     */
+    rememberUnmatched?: GoogleAppsScript.Properties.Properties;
   }
 
   /**
@@ -95,23 +106,37 @@ export namespace ScanCategorizer {
       );
     }
 
-    const fileIterators: GoogleAppsScript.Drive.FileIterator[] = [
-      ...sourceFolders.map((folder) =>
-        folder.getFilesByType('application/pdf'),
-      ), // Get all PDF files.
-    ];
+    const memory = options.rememberUnmatched
+      ? Unmatched.open(
+          options.rememberUnmatched,
+          categories,
+          options.language || Helpers.DEFAULT_LANGUAGE,
+        )
+      : null;
+
+    // Get all PDF files.
+    const sources = sourceFolders.map((folder) => ({
+      folderId: folder.getId(),
+      files: folder.getFilesByType('application/pdf'),
+    }));
 
     // Iterate over all files in all source folders.
     const failures: string[] = [];
-    fileIterators.forEach((fileIterator) => {
-      while (fileIterator.hasNext()) {
-        const file = fileIterator.next();
+    sources.forEach(({folderId, files}) => {
+      while (files.hasNext()) {
+        const file = files.next();
         const name = file.getName();
-        Logger.log('Processing file: ' + name);
 
         // One failing file must not stop the files after it.
         try {
-          processFile(file, categories, options, debug);
+          if (memory && memory.has(file, folderId)) {
+            Logger.log(`Skipped ${name}, it matched no category before.`);
+            continue;
+          }
+
+          Logger.log('Processing file: ' + name);
+          const matched = processFile(file, categories, options, debug);
+          if (memory && !matched) memory.add(file, folderId);
           Logger.log('Finished processing file: ' + name);
         } catch (error) {
           const message = error instanceof Error ? error.message : error;
@@ -121,6 +146,8 @@ export namespace ScanCategorizer {
       }
     });
 
+    if (memory) memory.cleanUp(sources.map(({folderId}) => folderId));
+
     // Fail at the end so that Apps Script still reports the run as failed.
     if (failures.length > 0) {
       throw new Error(
@@ -129,12 +156,21 @@ export namespace ScanCategorizer {
     }
   };
 
+  /**
+   * Extracts the text of a file and applies all matching categories.
+   *
+   * @param {GoogleAppsScript.Drive.File} file File to process.
+   * @param {Query.Category[]} categories Array of categories.
+   * @param {Options} options Optional settings.
+   * @param {boolean} debug Flag to enable debug mode.
+   * @return {boolean} True if a category matched, false otherwise.
+   */
   const processFile = (
     file: GoogleAppsScript.Drive.File,
     categories: Query.Category[],
     options: Options,
     debug: boolean,
-  ): void => {
+  ): boolean => {
     const text = Helpers.extractTextFromPDF(file, options);
     const words = text.split(' ');
     Logger.log('Found ' + words.length + ' words.');
@@ -150,7 +186,7 @@ export namespace ScanCategorizer {
       Logger.log(
         `The file ${file.getName()} doesn't match any configured category.`,
       );
-      return;
+      return false;
     }
 
     Logger.log('Matched categories: ' + matches.map((c) => c.name).join(', '));
@@ -184,6 +220,8 @@ export namespace ScanCategorizer {
         handleMatch(document, category, true);
       }
     }
+
+    return true;
   };
 
   /**

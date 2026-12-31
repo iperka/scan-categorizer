@@ -1,4 +1,6 @@
 export namespace Helpers {
+  export const DEFAULT_LANGUAGE = 'en';
+
   /**
    * Replaces variables in a string with values from an object.
    * This includes date and metadata variables.
@@ -87,7 +89,7 @@ export namespace Helpers {
     const files = Drive.Files!;
     const temporaryId = files.insert(resource, blob, {
       ocr: true,
-      ocrLanguage: options && options.language ? options.language : 'en',
+      ocrLanguage: (options && options.language) || DEFAULT_LANGUAGE,
     }).id!;
 
     // Extract Text from PDF file.
