@@ -155,20 +155,39 @@ describe('ScanCategorizer.run()', () => {
       );
     });
 
-    it('should rename with a function that reads the file', () => {
+    it('should allow every file method in a rename function', () => {
       const drive = run(
         [{name: '2022-03-15.pdf', text: 'invoice'}],
         [
           {
             ...invoices,
             rename: (file) =>
-              `${file.getName().replace('.pdf', '')} ${file.getId()}.pdf`,
+              `${file.getDateCreated().getFullYear()} ${file.getName()}`,
           },
         ],
       );
       expect(drive.actions).toContain(
-        'rename 2022-03-15.pdf to 2022-03-15 file-0.pdf',
+        'rename 2022-03-15.pdf to 2020 2022-03-15.pdf',
       );
+    });
+
+    it('should call a rename function only for matching files', () => {
+      const rename = jest.fn(() => 'Invoice.pdf');
+      run([{name: 'letter.pdf', text: 'a letter'}], [{...invoices, rename}]);
+      expect(rename).not.toHaveBeenCalled();
+    });
+
+    it('should not move a file when a rename function returns no PDF name', () => {
+      const drive = installAppsScript([
+        {name: '2022-03-15.pdf', text: 'invoice'},
+      ]);
+      expect(() =>
+        ScanCategorizer.run(
+          [{...invoices, rename: () => 'Invoice'}],
+          [SOURCE_ID],
+        ),
+      ).toThrow("2022-03-15.pdf: The file name must end with '.pdf'");
+      expect(drive.actions).toEqual([]);
     });
   });
 
@@ -218,6 +237,7 @@ describe('ScanCategorizer.run()', () => {
       ['no conditions', {conditions: []}, 'at least one condition'],
       ['a short path', {path: 'abc'}, 'path length'],
       ['a rename value without .pdf', {rename: 'Invoice'}, "end with '.pdf'"],
+      ['an empty rename value', {rename: ''}, "end with '.pdf'"],
       ['a text priority', {priority: '1' as any}, 'priority must be a number'],
     ];
 
