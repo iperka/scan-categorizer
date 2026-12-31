@@ -90,11 +90,23 @@ export namespace Helpers {
     });
 
     // Extract Text from PDF file.
-    const document = DocumentApp.openById(file.id);
-    const text = document.getBody().getText();
+    let text: string;
+    try {
+      text = DocumentApp.openById(file.id).getBody().getText();
+    } catch (error) {
+      // Delete the temporary file, but keep reporting the original error.
+      try {
+        Drive.Files.remove(file.id);
+      } catch (removeError) {
+        Logger.log(
+          `Could not delete the temporary document ${file.id}: ${removeError}`,
+        );
+      }
+      throw error;
+    }
 
     // Delete the temporary file.
-    Drive.Files.remove(document.getId());
+    Drive.Files.remove(file.id);
 
     return text;
   };

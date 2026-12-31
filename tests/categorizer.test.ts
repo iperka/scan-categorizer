@@ -260,3 +260,37 @@ describe('Helpers.validateLibraries()', () => {
     expect(() => Helpers.validateLibraries()).toThrow('Drive library missing.');
   });
 });
+
+describe('Helpers.extractTextFromPDF()', () => {
+  const failToOpen = () => {
+    const drive = installAppsScript([
+      {name: '2022-03-15.pdf', text: 'invoice'},
+    ]);
+    (globalThis as any).DocumentApp.openById = () => {
+      throw new Error('Document unavailable');
+    };
+    return drive;
+  };
+
+  it('should delete the temporary document when reading fails', () => {
+    const drive = failToOpen();
+    expect(() => ScanCategorizer.run([invoices], [SOURCE_ID])).toThrow(
+      'Document unavailable',
+    );
+    expect(drive.scanned).toEqual(['2022-03-15.pdf']);
+    expect(drive.temporaryDocuments.size).toBe(0);
+  });
+
+  it('should report the original error when deleting fails too', () => {
+    const drive = failToOpen();
+    (globalThis as any).Drive.Files.remove = () => {
+      throw new Error('Delete failed');
+    };
+    expect(() => ScanCategorizer.run([invoices], [SOURCE_ID])).toThrow(
+      'Document unavailable',
+    );
+    expect(drive.logs.join()).toContain(
+      'Could not delete the temporary document new-1: Error: Delete failed',
+    );
+  });
+});
