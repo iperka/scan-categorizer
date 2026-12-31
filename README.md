@@ -156,7 +156,15 @@ We're sorry if you ran into problems. Please open an Issue if you need help.
 ### Functions
 
 ```ts
-sc.categorize(categories: Query.Category[], src: string[]): void
+sc.categorize(categories: Query.Category[], src: string[], options?: Options): void
+```
+
+#### Options
+
+- `language`: Language of your documents as a [BCP 47](https://en.wikipedia.org/wiki/IETF_language_tag) code. It helps Google to recognize the text. The default is `en`.
+
+```ts
+sc.categorize(categories, ['folder ID'], {language: 'de'});
 ```
 
 ### Helper Methods

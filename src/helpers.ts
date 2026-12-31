@@ -75,7 +75,7 @@ export namespace Helpers {
    */
   export const extractTextFromPDF = (
     pdf: GoogleAppsScript.Drive.File,
-    options?: {language: string},
+    options?: {language?: string},
   ): string => {
     const blob = pdf.getBlob();
     const resource = {

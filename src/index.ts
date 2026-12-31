@@ -9,8 +9,13 @@ import {Query} from './query';
  * @author Michael Beutler
  * @param {Query.Category[]} categories Array of categories.
  * @param {string[]} src Array of source folder ID's.
+ * @param {ScanCategorizer.Options} options Optional settings.
  */
-function categorize(categories: Query.Category[], src: string[]): void {
+function categorize(
+  categories: Query.Category[],
+  src: string[],
+  options?: ScanCategorizer.Options,
+): void {
   // Check if categories are valid.
   if (!categories || categories.length < 1) {
     throw new Error(
@@ -24,7 +29,7 @@ function categorize(categories: Query.Category[], src: string[]): void {
   }
 
   Logger.log('Categorizing...');
-  ScanCategorizer.run(categories, src);
+  ScanCategorizer.run(categories, src, options);
   Logger.log('Categorizing done.');
 }
 

@@ -4,21 +4,44 @@ import {Query} from './query';
 /* eslint-disable no-unused-vars */
 export namespace ScanCategorizer {
   /**
+   * Optional settings for a run.
+   */
+  export interface Options {
+    /**
+     * Language of the documents as a BCP 47 code, for example `de`. It helps
+     * Google to recognize the text. The default is `en`.
+     */
+    language?: string;
+  }
+
+  /**
    * Main entry point for the script.
    *
    * @author Michael Beutler
    * @param {Query.Category[]} categories Array of categories.
    * @param {string[]} src Array of source folder ID's.
+   * @param {Options} options Optional settings.
    * @param {boolean} debug Flag to enable debug mode.
    * @return {void}
    */
   export const run = (
     categories: Query.Category[],
     src: string[],
+    options: Options = {},
     debug: boolean = false,
   ): void => {
     // Validate the libraries that are used in the script.
     Helpers.validateLibraries();
+
+    // Check if language is set and is valid.
+    if (
+      options.language !== undefined &&
+      (typeof options.language !== 'string' || !options.language.trim())
+    ) {
+      throw new Error(
+        "The language must be a language code, for example 'de'!",
+      );
+    }
 
     for (const category of categories) {
       // Check if conditions are valid.
@@ -88,7 +111,7 @@ export namespace ScanCategorizer {
 
         // One failing file must not stop the files after it.
         try {
-          processFile(file, categories, debug);
+          processFile(file, categories, options, debug);
           Logger.log('Finished processing file: ' + name);
         } catch (error) {
           const message = error instanceof Error ? error.message : error;
@@ -109,9 +132,10 @@ export namespace ScanCategorizer {
   const processFile = (
     file: GoogleAppsScript.Drive.File,
     categories: Query.Category[],
+    options: Options,
     debug: boolean,
   ): void => {
-    const text = Helpers.extractTextFromPDF(file);
+    const text = Helpers.extractTextFromPDF(file, options);
     const words = text.split(' ');
     Logger.log('Found ' + words.length + ' words.');
     if (debug) {

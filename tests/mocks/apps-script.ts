@@ -18,6 +18,8 @@ export interface FakeDrive {
   temporaryDocuments: Set<string>;
   /** Files that text was extracted from. */
   scanned: string[];
+  /** Language used for each extraction. */
+  languages: string[];
 }
 
 export const SOURCE_ID = 'source';
@@ -33,6 +35,7 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
     logs: [],
     temporaryDocuments: new Set(),
     scanned: [],
+    languages: [],
   };
   const texts: {[id: string]: string} = {};
   const folders: {[path: string]: any} = {};
@@ -87,11 +90,12 @@ export const installAppsScript = (files: FakeFile[] = []): FakeDrive => {
     },
     Drive: {
       Files: {
-        insert: (resource: any, blob?: any) => {
+        insert: (resource: any, blob?: any, params?: any) => {
           const id = `new-${nextId++}`;
           if (blob) {
             if (blob.error) throw new Error(blob.error);
             state.scanned.push(resource.title);
+            state.languages.push(params.ocrLanguage);
             state.temporaryDocuments.add(id);
             texts[id] = blob.text;
           } else {
