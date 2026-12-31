@@ -244,7 +244,7 @@ describe('ScanCategorizer.run()', () => {
 });
 
 describe('Helpers.validateLibraries()', () => {
-  ['DriveApp', 'DocumentApp', 'GmailApp'].forEach((service) => {
+  ['DriveApp', 'DocumentApp'].forEach((service) => {
     it(`should throw when ${service} is missing`, () => {
       installAppsScript();
       (globalThis as any)[service] = undefined;

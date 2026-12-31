@@ -169,20 +169,6 @@ export namespace Helpers {
     if (!Drive.Files) throw new Error('Drive library missing.');
     if (!DriveApp) throw new Error('DriveApp library missing.');
     if (!DocumentApp) throw new Error('DocumentApp library missing.');
-    if (!GmailApp) throw new Error('GmailApp library missing.');
-  };
-
-  /* istanbul ignore next */
-  export const sendEmail = (
-    email: string,
-    subject: string,
-    text: string,
-    htmlBody: string,
-  ) => {
-    GmailApp.sendEmail(email, subject, text, {
-      noReply: true,
-      htmlBody,
-    });
   };
 
   /**
