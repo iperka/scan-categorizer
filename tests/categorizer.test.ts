@@ -129,7 +129,7 @@ describe('ScanCategorizer.run()', () => {
       );
 
       const drive = installAppsScript(files);
-      ScanCategorizer.run([invoices], [SOURCE_ID], true);
+      ScanCategorizer.run([invoices], [SOURCE_ID], {}, true);
       expect(drive.logs).toContain('Extracted text: invoice');
     });
   });
@@ -251,6 +251,17 @@ describe('ScanCategorizer.run()', () => {
         ).toThrow(message);
         expect(drive.actions).toEqual([]);
         expect(drive.scanned).toEqual([]);
+      });
+    });
+
+    ['', ' ', 1, null].forEach((language) => {
+      it(`should reject ${JSON.stringify(language)} as language`, () => {
+        installAppsScript();
+        expect(() =>
+          ScanCategorizer.run([invoices], [SOURCE_ID], {
+            language: language as any,
+          }),
+        ).toThrow('must be a language code');
       });
     });
 

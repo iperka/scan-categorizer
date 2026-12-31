@@ -73,6 +73,19 @@ describe('public functions', () => {
       [SOURCE_ID],
     );
     expect(drive.actions).toContain('move 2022-03-15.pdf to /Invoices/2022/');
+    expect(drive.languages).toEqual(['en']);
+  });
+
+  it('should use the given language', () => {
+    const drive = installAppsScript([
+      {name: '2022-03-15.pdf', text: 'eine Rechnung'},
+    ]);
+    sc.categorize(
+      [{name: 'Bills', conditions: [sc.or('rechnung')], path: 'Bills'}],
+      [SOURCE_ID],
+      {language: 'de'},
+    );
+    expect(drive.languages).toEqual(['de']);
   });
 
   it('should reject missing categories and sources', () => {
